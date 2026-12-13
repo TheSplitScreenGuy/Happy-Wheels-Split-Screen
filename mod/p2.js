@@ -274,7 +274,11 @@
     (function walk(px, d) {
       if (!px || d > 9 || found) return;
       var o = px._flashSprite;
-      if (o && px.worldVisible && gopd(o, 'icons') && gopd(o, 'iconHolder')) { found = o; return; }
+      if (o && px.worldVisible && gopd(o, 'icons') && gopd(o, 'iconHolder')) {
+        // 1.99.4: iconHolder / selectedIcon and the icons' _selectable / _index are renamed (names.js)
+        if (H.N) { H.N.alias(o); if (o.icons && o.icons[0]) H.N.alias(o.icons[0]); }
+        found = o; return;
+      }
       (px.children || []).forEach(function (c) { walk(c, d + 1); });
     })(H.stage, 0);
     return found;
@@ -1200,6 +1204,9 @@
 
   var openMenu = null;                                   // the last co-op pause/complete window (scoreboard sits beside it)
   function trimMenu(w) {
+    // 1.99.4: the window's button fields, disableSave and _window, and the buttons' _bgColor/_bgWidth are
+    // renamed (names.js): alias the window and one button (all buttons share its class)
+    if (H.N) { H.N.alias(w); var b0 = w.restartButton || w.exitButton; if (b0) H.N.alias(b0); }
     if (coopNow()) openMenu = w;
     if (!coopNow() || w.hwssTrim) return;
     var replaySlot = w.replayButton ? { x: w.replayButton.x, y: w.replayButton.y } : null;
@@ -1268,7 +1275,7 @@
   }
   function shrinkPanel(w) {
     var win = w._window;
-    if (win && H.N) H.N.alias(win);                     // 1.99.3: setDimensions = $$Yh (names.js)
+    if (win && H.N) H.N.alias(win);                     // 1.99.3: setDimensions = $$Jw (names.js)
     if (!w.hwssLayout || !win || typeof win.setDimensions !== 'function') return;
     var hs = win.horizontalSpace || 0, vs = win.verticalSpace || 0;
     if (win.hwssTrimmedHeight !== win.height || win.hwssTrimmedWidth !== win.width) {   // not yet since the last layout
@@ -1354,7 +1361,7 @@
           if (!v || (typeof v !== 'function' && typeof v !== 'object')) continue;
           var d = gopd(v, 'b2_maxProxies');
           if (d && typeof d.value === 'number') {
-            // 1.99.3: write the REAL (renamed) static ($$HX); this object has no alias accessor, so writing
+            // 1.99.3: write the REAL (renamed) static ($$Gn); this object has no alias accessor, so writing
             // the old name only made an unused property and worlds kept 1024 (Prehistoric Pilgrim P4 bug)
             var realK = (H.N && H.N.real && H.N.real('b2_maxProxies')) || 'b2_maxProxies';
             var key = Object.prototype.hasOwnProperty.call(v, realK) ? realK : 'b2_maxProxies';
@@ -1382,13 +1389,13 @@
   // "main menu" as: that screen is visible and at least one of its menu buttons (class with addArrow)
   // is visible (sub-menus hide the buttons).
   var menuCheckAt = 0;
-  // 1.99.3: createButtons = $$ex (names.js); openLevelBrowser is not mapped, so the screen is also told apart by its
+  // 1.99.3+: createButtons = $$sJ on 1.99.4 (names.js); openLevelBrowser is not mapped, so the screen is also told apart by its
   // readable button fields (playBtn, browseBtn) and its buttons list
   function isMenuScreen(o) {
     var p = o && Object.getPrototypeOf(o);
     if (!p) return false;
     if (gopd(p, 'createButtons') && gopd(p, 'openLevelBrowser')) return true;
-    return !!(H.N && findOwn(p, H.N.real('createButtons')) && o.playBtn && o.browseBtn && Array.isArray(o.buttons));
+    return !!(H.N && findOwn(p, H.N.real('createButtons')) && o.playBtn && o[H.N.real('browseBtn')] && Array.isArray(o.buttons));
   }
   function findOwn(p, n) { for (; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, n)) return true; return false; }
   function findMainMenu(px, d) {
@@ -1531,7 +1538,7 @@
       verLabel.id = 'hwss-version';
       verLabel.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;user-select:none;white-space:nowrap;' +
         'font-family:"Clarendon LT Std",Georgia,serif;font-weight:normal;color:#fff;line-height:1;';
-      verLabel.textContent = 'Happy Wheels Split Screen v' + (H.version || '1.0.1');
+      verLabel.textContent = 'Happy Wheels Split Screen v' + (H.version || '1.0.2');
       document.body.appendChild(verLabel);
     }
     // the game's text in 900x500 game coordinates (fallback: where it sits in 1.99.3)
@@ -1962,6 +1969,7 @@
   function hookContactListener(s) {
     var L = s._contactListener;
     if (!L || L.hwssHooked) return;
+    if (H.N) H.N.alias(L);                               // 1.99.4: Add/Persist/... are renamed on the listener class too
     L.hwssHooked = true;
     ['Add', 'Persist', 'Remove', 'Result'].forEach(function (name) {
       var orig = L[name];
@@ -2010,7 +2018,7 @@
         if (npcProtos.has(p)) return;
         npcProtos.add(p);
         var orig = d.value;
-        // 1.99.3: the game calls the renamed method ($$au); assign the wrapper under the REAL name (a plain
+        // 1.99.3: the game calls the renamed method ($$jc); assign the wrapper under the REAL name (a plain
         // `p.createPrisJoint = ...` only made an unused property: no alias accessor exists on this class)
         var key = H.N && H.N.real && H.N.real('createPrisJoint');
         if (!key || !Object.prototype.hasOwnProperty.call(p, key)) key = 'createPrisJoint';
@@ -2026,12 +2034,12 @@
   var PT_REAL = { shape1: (H.N && H.N.real && H.N.real('shape1')) || 'shape1', shape2: (H.N && H.N.real && H.N.real('shape2')) || 'shape2' };
   function ptShape(pt, name) { var v = pt[name]; return v !== undefined ? v : pt[PT_REAL[name]]; }
   // ---------- who set off a trigger (winner of a "level complete" trigger) ----------
-  // A trigger's activate method ($$DL(body), 1.99.3) runs inside the contact (as the player who touched it)
-  // but only stores the body ($$rw) and queues the trigger; its actions() fire the effect later, e.g. type 3
+  // A trigger's activate method ($$ov(body), 1.99.3) runs inside the contact (as the player who touched it)
+  // but only stores the body ($$kN) and queues the trigger; its actions() fire the effect later, e.g. type 3
   // = level complete, outside that player's context, so the winner came out as P1 (TheSplitScreenGuy's report: P4 won,
   // "P1 Wins!"). While a trigger's actions() run, PL.triggerWinner() = the owner of its stored body.
   var trigProtos = new WeakSet(), trigBy = 0;
-  var TRIG_BODY = (H.N && H.N.real && H.N.real('triggeringBody')) || '$$rw';   // (no old name known: 1.99.3 token)
+  var TRIG_BODY = (H.N && H.N.real && H.N.real('triggeringBody')) || '$$kN';   // (no old name known: 1.99.3 token)
   function hookTriggers(s) {
     var L = s && s._level;
     if (!L) return;
@@ -2043,10 +2051,10 @@
         var p = Object.getPrototypeOf(t);
         if (!p || trigProtos.has(p) || !Object.prototype.hasOwnProperty.call(p, 'actions') || !('triggeredBy' in t)) return;
         trigProtos.add(p);
-        // activation: remember who set it off NOW ($$rw is cleared again when the body leaves the area, so a
+        // activation: remember who set it off NOW ($$kN is cleared again when the body leaves the area, so a
         // delayed trigger can fire after the rider passed through). No owned body (set off by another
         // trigger): the player of the trigger whose actions are running, else whose code runs right now.
-        var ACT = '$$DL';                                   // 1.99.3 token of the trigger's activate(body)
+        var ACT = '$$ov';                                   // 1.99.3 token of the trigger's activate(body)
         if (typeof p[ACT] === 'function') {
           var origAct = p[ACT];
           p[ACT] = function (body) {
@@ -2057,10 +2065,10 @@
             return origAct.apply(this, arguments);
           };
         }
-        // set off by ANOTHER trigger ("activate trigger" target action calls $$bjz, not $$DL): inherit the
+        // set off by ANOTHER trigger ("activate trigger" target action calls $$uXK, not $$ov): inherit the
         // player of the trigger whose actions are running (TheSplitScreenGuy's test: Ultimate Payback's level-complete
         // trigger is only ever activated by other triggers, so it kept an old "P1")
-        var CHAIN = '$$bjz';
+        var CHAIN = '$$uXK';
         if (typeof p[CHAIN] === 'function') {
           var origChain = p[CHAIN];
           p[CHAIN] = function () {
@@ -2082,7 +2090,7 @@
   PL.triggerWinner = function () { return trigBy > 1 || trigBy === -1 ? trigBy : 0; };
   function contactPlayer(pt) {
     try {
-      // 1.99.3: contact points carry only the renamed fields ($$sT / $$y; no alias on their class)
+      // 1.99.3: contact points carry only the renamed fields ($$uI / $$s; no alias on their class)
       var s1 = ptShape(pt, 'shape1'), s2 = ptShape(pt, 'shape2');
       var a = s1 && s1.GetBody && bodyOwner.get(s1.GetBody());
       if (a && a !== 1) return a;
@@ -2164,6 +2172,7 @@
   var CHAR_COUNT = 11;
   PL.charAllowed = function () {
     var L = H.W2 && H.W2.cap && H.W2.cap.loader, lo = L && L.levelDataObject;
+    if (lo && H.N) H.N.alias(lo);                        // 1.99.4: _forceChar is renamed (names.js)
     return lo ? !lo._forceChar : true;
   };
   PL.charName = function (idx) {

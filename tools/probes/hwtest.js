@@ -60,7 +60,9 @@
   };
   HWT.mainMenu = function () {
     var mm = null;
-    walk(stage(), function (px) { var o = px._flashSprite, p = o && Object.getPrototypeOf(o); if (!mm && p && p.createButtons && p.openLevelBrowser) mm = o; }, 0);
+    // 1.99.3+: createButtons is renamed (names.js); descriptors only (no prototype reads, docs/DEVELOPMENT.md)
+    var cb = H.N ? H.N.real('createButtons') : 'createButtons';
+    walk(stage(), function (px) { var o = px._flashSprite, p = o && Object.getPrototypeOf(o); if (!mm && p && Object.getOwnPropertyDescriptor(p, cb) && o.playBtn) mm = o; }, 0);
     return mm;
   };
   return 'HWT ready';

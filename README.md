@@ -34,6 +34,9 @@ The full player guide is in [`tools/deck/README.txt`](tools/deck/README.txt) (it
 Uninstall: `python3 install.py --uninstall` (or Steam › Verify integrity of game files).
 After a Happy Wheels update, run the installer again.
 
+**Game version:** HWSS v1.0.2 is for Happy Wheels **1.99.4** (the December 2026 Steam update). HWSS v1.0.1 was
+for 1.99.3 and doesn't work on 1.99.4, because the update renamed the game's internals again.
+
 Steam Deck notes (Proton Experimental, Gamepad controller layout, controller order) are in the player guide.
 
 ## Settings
@@ -212,7 +215,7 @@ node tools/devserver.js
 | Path | What |
 |---|---|
 | `mod/hwss.js` | loader: config, network filter, dev logging |
-| `mod/names.js` | name layer for Happy Wheels 1.99.3 (maps the renamed game members back to readable names) |
+| `mod/names.js` | name layer for Happy Wheels 1.99.4 (maps the renamed game members back to readable names) |
 | `mod/split.js` | split views, layouts, cameras, monitor mode, winner logic |
 | `mod/p2.js` | extra players, controllers, menus, character select, scoreboard |
 | `mod/audio.js` | per-player sound |

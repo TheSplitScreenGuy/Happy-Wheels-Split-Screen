@@ -56,8 +56,9 @@
   function discover() {
     if (!H.req) { pushChunk(); return false; }
     // 1.99.3: Box2D names are renamed; names.js adds the old ones back as aliases on its classes
-    var PIXI_SRC = /resizeTo/, B2_SRC = /SetBoundaryListener|\.m_world=this/;
-    if (H.N && !S.b2Aliased) { S.b2Aliased = H.N.aliasModules(/\.m_world=this/); log('split', 'names: Box2D classes aliased: ' + S.b2Aliased + ' (' + H.N.aliased + ' aliases)'); }
+    // (1.99.4: m_world is renamed in Box2D too; names.js knows this build's marker: H.N.B2_SRC)
+    var PIXI_SRC = /resizeTo/, B2_SRC = (H.N && H.N.B2_SRC) || /SetBoundaryListener|\.m_world=this/;
+    if (H.N && !S.b2Aliased) { S.b2Aliased = H.N.aliasModules(B2_SRC); log('split', 'names: Box2D classes aliased: ' + S.b2Aliased + ' (' + H.N.aliased + ' aliases)'); }
     P.Renderer = P.Renderer || findClass(PIXI_SRC, function (C, p) { return has(p, ['render', 'resize', 'clear', 'generateTexture', 'addSystem']); });
     P.Container = P.Container || findClass(PIXI_SRC, function (C, p) { return own.call(p, 'sortChildren'); });
     P.Sprite = P.Sprite || findClass(PIXI_SRC, function (C, p) { return own.call(p, 'calculateTrimmedVertices'); });
@@ -166,10 +167,12 @@
     if (!w) return null;
     if (w === lastWorld && session) return session;
     lastWorld = w; session = null;
+    // 1.99.4: _character / m_world / _camera are renamed and the session is not aliased yet: real names
+    var kC = realName('_character'), kW = realName('m_world'), kCam = realName('_camera');
     for (var b = w.GetBodyList(); b && !session; b = b.GetNext()) {
       var u = b.GetUserData && b.GetUserData();
       for (var d = 0; u && d < 6; d++, u = u.parent) {
-        if (u._character && u.m_world === w && u._camera !== undefined && !u.hwssP2Session && !isPreviewSession(u)) { session = u; break; }
+        if (u[kC] && u[kW] === w && u[kCam] !== undefined && !u.hwssP2Session && !isPreviewSession(u)) { session = u; break; }
       }
     }
     if (session) {
@@ -192,10 +195,11 @@
     var px = u._pixiSprite && u._pixiSprite.parent;
     for (var i = 0; px && i < 12; i++, px = px.parent) {
       var o = px._flashSprite;
-      if (o && Object.getOwnPropertyDescriptor(o, 'icons') && Object.getOwnPropertyDescriptor(o, 'iconHolder')) return true;
+      if (o && Object.getOwnPropertyDescriptor(o, 'icons') && Object.getOwnPropertyDescriptor(o, realName('iconHolder'))) return true;
     }
     return false;
   }
+  function realName(n) { return H.N ? H.N.real(n) : n; }
   function levelRunning(s) {
     return s.m_world === H.world && s._level && s._camera && s._containerSprite && !s.paused && !s.isMenu &&
       !s.hwssLevelDone && performance.now() - worldStepAt < 250;
@@ -297,7 +301,7 @@
     f.GetLinearVelocity = f.GetInterpolatedLinearVelocity = function () { return f.v; };
     f.GetAngle = f.GetInterpolatedAngle = f.GetAngularVelocity = function () { return 0; };
     f.GetMass = function () { return 1; };
-    // 1.99.3: the camera calls the renamed body methods (e.g. GetLinearVelocity = $$Dd): add those too
+    // 1.99.3: the camera calls the renamed body methods (e.g. GetLinearVelocity = $$KQX): add those too
     if (H.N && H.N.real) Object.keys(f).forEach(function (k) { if (typeof f[k] === 'function') { var r = H.N.real(k); if (r && r !== k && !f[r]) f[r] = f[k]; } });
     return f;
   }

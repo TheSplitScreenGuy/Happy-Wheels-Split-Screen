@@ -94,11 +94,11 @@
       if (cap) { cap.sessionClass = this.session && this.session.constructor; W2.cap = cap; log('w2', 'level load captured' + (cap.isReplay ? ' (replay: separate worlds off)' : '')); }
       return r;
     };
-    // Character select: the controller shows it ($$sE: new screen + "characterselected" listener) before any
+    // Character select: the controller shows it ($$ekY: new screen + "characterselected" listener) before any
     // session exists, so remember the controller there too. The screen has no way back of its own;
-    // W2.csBack() removes it ($$qTO) and sends the navigation event the game itself sends when a level
+    // W2.csBack() removes it ($$JEd) and sends the navigation event the game itself sends when a level
     // fails to load (X6 "mainmenu"), which brings back the main menu. (1.99.3 tokens: no old names.)
-    var SHOW_CS = '$$sE';
+    var SHOW_CS = '$$ekY';
     if (typeof proto[SHOW_CS] === 'function' && !proto[SHOW_CS].hwss) {
       var origShow = proto[SHOW_CS];
       proto[SHOW_CS] = function () { W2.ctl = this; return origShow.apply(this, arguments); };
@@ -118,18 +118,18 @@
       for (var k in ex) {
         var v; try { v = ex[k]; } catch (e) { continue; }
         if (typeof v !== 'function' || !v.prototype) continue;
-        var d = Object.getOwnPropertyDescriptor(v, '$$hX');   // the event class's MAIN_MENU constant ("mainmenu")
-        if (d && typeof d.value === 'string' && chainHas(v.prototype, '$$tYB')) return (NavEvent = v);
+        var d = Object.getOwnPropertyDescriptor(v, '$$ye');   // the event class's MAIN_MENU constant ("mainmenu")
+        if (d && typeof d.value === 'string' && chainHas(v.prototype, '$$MDz')) return (NavEvent = v);
       }
     }
     return null;
   }
-  W2.csOpen = function () { var c = W2.ctl; return !!(c && c['$$RV']); };
+  W2.csOpen = function () { var c = W2.ctl; return !!(c && c['$$RO']); };
   W2.csBack = function () {
     var c = W2.ctl, Ev = findNavEvent();
-    if (!c || !c['$$RV'] || typeof c['$$qTO'] !== 'function' || !Ev) { log('w2-error', 'character select back: not available'); return false; }
-    c['$$qTO']();
-    c.dispatchEvent(new Ev(Ev['$$hX']));
+    if (!c || !c['$$RO'] || typeof c['$$JEd'] !== 'function' || !Ev) { log('w2-error', 'character select back: not available'); return false; }
+    c['$$JEd']();
+    c.dispatchEvent(new Ev(Ev['$$ye']));
     log('w2', 'character select: back to the main menu');
     return true;
   };

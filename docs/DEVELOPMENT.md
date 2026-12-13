@@ -25,7 +25,7 @@ What each file does:
 | File | Role |
 |---|---|
 | `mod/hwss.js` | loader: config, network filter (`verdict()`), dev-server logging, webpack chunk name |
-| `mod/names.js` | name layer for 1.99.3 (see below) |
+| `mod/names.js` | name layer for 1.99.4 (see below) |
 | `mod/split.js` | discovery, render hook, split layouts, extra cameras, shared screen, monitor mode, markers, spectate, the level-complete winner, art cache |
 | `mod/p2.js` | extra players: pads, spawning, input, contact dispatch ("run as player n"), character select, menus and cursors, colours, scoreboard, F-keys |
 | `mod/audio.js` | per-player sound (loudest of all listeners wins) |
@@ -48,12 +48,17 @@ moved by that player's camera, culled for it), then the textures are laid out (b
 monitors). P1's view is drawn last so the stage ends the frame in P1's real view (mouse hit tests rely on it).
 Errors in the split switch it off for the rest of that attempt; the game's own rendering keeps going.
 
-## The 1.99.3 name layer
+## The name layer (1.99.3 and later)
 
 Game version 1.99.3 shipped its code obfuscated: most member names became tokens such as `$$Vq`. Instead of
 rewriting the mod, `names.js` holds a table **old name → token** and adds the old names back as accessors on
 the objects that own the tokens (`H.N.alias(obj)`, `H.N.aliasChar`, `H.N.aliasClass`, `H.N.aliasModules`).
 Most of the mod therefore still reads like the 1.99.2 code.
+
+1.99.4 (build 27345550) re-randomised every token (1.99.3's `$$Vq` is now `$$eD`) and also renamed about 45
+members that were still readable in 1.99.3 (`_character`, `m_world`, `_level`, `camera`, `levelDataObject`,
+the pause menu's buttons...). The table in `names.js` is for 1.99.4; the Box2D module is recognised by
+`H.N.B2_SRC`, a pattern from that build.
 
 Rules learned the hard way:
 
@@ -67,6 +72,11 @@ Rules learned the hard way:
   `Object.getOwnPropertyDescriptor`) instead.
 - Objects created by Box2D during a step (contact points etc.) are not aliased: read their fields with
   `H.N.real(...)` as a fallback (see `ptShape` in p2.js).
+- **Alias an object before reading old names on it.** Code that finds a game object by its members (the
+  session, the character select screen, the pause window) has to test the real names first
+  (`H.N.real('_character')`) and call `H.N.alias(obj)` once it has the object.
+- The obfuscator also puts copies of real code into branches that never run (`if ("abc" === "xyz") ...`).
+  Member names inside such a copy are real, but the method that holds it is not the one the code came from.
 
 **After a game update** that re-randomises the tokens, the table has to be rebuilt. That was done with private
 analysis tools that are not part of this repository; without a new table, readable names keep working but
@@ -118,8 +128,9 @@ node tools/hwctl.js evalfile tools/probes/hwtest.js
 node tools/hwctl.js eval "HWT.key('F5'); HWT.clickText('^PLAY$')"
 ```
 
-Note: `HWT.key('Escape')` doesn't reach the game's pause handler in 1.99.3;
-`__HWSS__.PL.pressKey('Escape', 27)` (which dispatches on `document`) does.
+Note: `HWT.key('Escape')` doesn't reach the game's pause handler (1.99.3 and 1.99.4);
+`__HWSS__.PL.pressKey('Escape', 27)` (which dispatches on `document`) does, and so does Start on a fake pad.
+Scripted clicks inside the pause window work.
 
 ### Testing without controllers
 
@@ -151,7 +162,7 @@ Upload the zip to a GitHub Release; `release/` is git-ignored.
 - **Network:** with the shipped config (`onlineMode: "blocklist"`) everything goes through except the
   replay/leaderboard upload (`/replay.hw:create`) during a co-op attempt, and Sentry crash reports.
   `"allowlist"` mode blocks every POST except `allowPostActions`.
-- **Two monitors (1.99.3):** the game shows its frames in its own native window, which has no resize API;
+- **Two monitors (1.99.3 and 1.99.4):** the game shows its frames in its own native window, which has no resize API;
   `steamguard.js` places it with Win32 calls through a small PowerShell helper. Older builds / `--classic-window`
   use a normal BrowserWindow.
 - **Box2D** allows a fixed number of shapes per world; p2.js raises it from 1024 to 4096 at start-up so four
